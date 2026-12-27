@@ -1,0 +1,277 @@
+/**
+ * PrismCMS — Single-Admin Client Agency & AI Website Studio Interactions
+ * Color-switcher removed; clean executive palette unified globally.
+ */
+(function () {
+    document.addEventListener('DOMContentLoaded', () => {
+        // 1. Mobile Sidebar Drawer
+        const sidebar = document.getElementById('cmsSidebar');
+        const toggleBtn = document.getElementById('sidebarToggle');
+        if (sidebar && toggleBtn) {
+            toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+            document.addEventListener('click', (e) => {
+                if (window.innerWidth <= 960 && sidebar.classList.contains('open')) {
+                    if (!sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
+                        sidebar.classList.remove('open');
+                    }
+                }
+            });
+        }
+
+        // 2. Subtle Spotlight Hover Glow on Cards
+        document.querySelectorAll('.glass-card').forEach(card => {
+            card.addEventListener('pointermove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                card.style.setProperty('--mx', `${x}%`);
+                card.style.setProperty('--my', `${y}%`);
+            });
+        });
+
+        // 3. Animated KPI Count-Up
+        document.querySelectorAll('[data-countup]').forEach(el => {
+            const target = parseInt(el.getAttribute('data-countup'), 10) || 0;
+            const suffix = el.getAttribute('data-suffix') || '';
+            const duration = 750;
+            const start = performance.now();
+
+            function tick(now) {
+                const progress = Math.min(1, (now - start) / duration);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                el.textContent = Math.round(target * eased).toLocaleString() + suffix;
+                if (progress < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        });
+
+        // 4. Auto-dismiss Toast Notifications
+        document.querySelectorAll('.toast').forEach((toast, idx) => {
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 320);
+            }, 4400 + idx * 450);
+        });
+
+        // 5. Delete Confirmation Modal
+        const deleteModal = document.getElementById('deleteModal');
+        const deleteForm = document.getElementById('deleteModalForm');
+        const deleteTitle = document.getElementById('deleteModalTitle');
+
+        document.querySelectorAll('[data-confirm-delete]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (!deleteModal || !deleteForm) return;
+                deleteForm.setAttribute('action', btn.getAttribute('data-action'));
+                if (deleteTitle) {
+                    deleteTitle.textContent = btn.getAttribute('data-label') || 'this record';
+                }
+                deleteModal.classList.add('open');
+            });
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.closest('.modal-backdrop')?.classList.remove('open');
+            });
+        });
+
+        document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+            backdrop.addEventListener('click', (e) => {
+                if (e.target === backdrop) backdrop.classList.remove('open');
+            });
+        });
+
+        // 6. Live Slug & Real-Time Card Preview in Content Form
+        const titleInput = document.getElementById('contentTitle');
+        const slugInput = document.getElementById('contentSlug');
+        const subtitleInput = document.getElementById('contentSubtitle');
+        const excerptInput = document.getElementById('contentExcerpt');
+        const seoTitleInput = document.getElementById('seoTitle');
+        const seoDescInput = document.getElementById('seoDescription');
+        const previewBanner = document.getElementById('livePreviewBanner');
+        const previewTitle = document.getElementById('livePreviewTitle');
+        const previewExcerpt = document.getElementById('livePreviewExcerpt');
+        const previewSlug = document.getElementById('livePreviewSlug');
+        const seoTitleCount = document.getElementById('seoTitleCount');
+        const seoDescCount = document.getElementById('seoDescCount');
+
+        function slugify(str) {
+            return (str || '').toLowerCase().trim()
+                .replace(/[^a-z0-9\s-]/g, '')
+                .replace(/\s+/g, '-')
+                .replace(/-+/g, '-');
+        }
+
+        if (titleInput && slugInput) {
+            const isEdit = slugInput.dataset.locked === 'true';
+            titleInput.addEventListener('input', () => {
+                if (!isEdit && !slugInput.dataset.touched) {
+                    slugInput.value = slugify(titleInput.value);
+                }
+                if (previewTitle) previewTitle.textContent = titleInput.value.trim() || 'Your Content Headline';
+                if (previewSlug) previewSlug.textContent = `/site/${slugInput.value || slugify(titleInput.value) || 'your-slug'}`;
+            });
+            slugInput.addEventListener('input', () => {
+                slugInput.dataset.touched = 'true';
+                if (previewSlug) previewSlug.textContent = `/site/${slugInput.value || 'your-slug'}`;
+            });
+        }
+
+        if (excerptInput && previewExcerpt) {
+            excerptInput.addEventListener('input', () => {
+                previewExcerpt.textContent = excerptInput.value.trim() || subtitleInput?.value.trim() || 'Summary appears here.';
+            });
+        }
+
+        if (subtitleInput && previewExcerpt) {
+            subtitleInput.addEventListener('input', () => {
+                if (!excerptInput?.value.trim()) previewExcerpt.textContent = subtitleInput.value.trim() || 'Summary appears here.';
+            });
+        }
+
+        if (seoTitleInput && seoTitleCount) {
+            const updateCount = () => { seoTitleCount.textContent = `${seoTitleInput.value.length}/60 recommended`; };
+            updateCount();
+            seoTitleInput.addEventListener('input', updateCount);
+        }
+
+        if (seoDescInput && seoDescCount) {
+            const updateCount = () => { seoDescCount.textContent = `${seoDescInput.value.length}/160 recommended`; };
+            updateCount();
+            seoDescInput.addEventListener('input', updateCount);
+        }
+
+        document.querySelectorAll('input[name="gradient_preset"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (previewBanner) previewBanner.className = `cover-banner grad-${radio.value}`;
+            });
+        });
+
+        // 7. Image Dropzone Preview
+        const dropzone = document.getElementById('imageDropzone');
+        const fileInput = document.getElementById('featuredImageInput');
+        const previewImg = document.getElementById('livePreviewImg');
+        const fileLabel = document.getElementById('dropzoneFilename');
+
+        if (dropzone && fileInput) {
+            dropzone.addEventListener('click', () => fileInput.click());
+            dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dragover');
+                if (e.dataTransfer.files?.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    fileInput.dispatchEvent(new Event('change'));
+                }
+            });
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files?.[0];
+                if (!file) return;
+                if (fileLabel) fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    if (previewImg) {
+                        previewImg.src = ev.target.result;
+                        previewImg.style.display = 'block';
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // 8. Edit Category Modal
+        const editCatModal = document.getElementById('editCategoryModal');
+        const editCatForm = document.getElementById('editCategoryForm');
+        document.querySelectorAll('[data-edit-category]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!editCatModal || !editCatForm) return;
+                const payload = JSON.parse(btn.getAttribute('data-edit-category'));
+                editCatForm.setAttribute('action', btn.getAttribute('data-action'));
+                editCatForm.querySelector('[name="name"]').value = payload.name || '';
+                editCatForm.querySelector('[name="slug"]').value = payload.slug || '';
+                editCatForm.querySelector('[name="description"]').value = payload.description || '';
+                editCatForm.querySelector('[name="color"]').value = payload.color || '#4f46e5';
+                editCatForm.querySelector('[name="gradient_preset"]').value = payload.gradient_preset || 'indigo-aurora';
+                editCatForm.querySelector('[name="sort_order"]').value = payload.sort_order ?? 0;
+                editCatForm.querySelector('[name="is_active"]').checked = !!payload.is_active;
+                editCatModal.classList.add('open');
+            });
+        });
+
+        // 9. Master AI Website Builder Studio Interactions
+        document.querySelectorAll('[data-ai-blueprint]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const bp = JSON.parse(btn.getAttribute('data-ai-blueprint'));
+                const p = document.getElementById('aiPrompt');
+                const b = document.getElementById('aiBrand');
+                const ind = document.getElementById('aiIndustry');
+                const st = document.getElementById('aiStyle');
+                if (p) p.value = bp.prompt || '';
+                if (b) b.value = bp.brand || '';
+                if (ind) ind.value = bp.industry || '';
+                if (st) st.value = bp.style || 'executive';
+                p?.focus();
+            });
+        });
+
+        const iframe = document.getElementById('aiPreviewIframe');
+        const iframeStage = document.getElementById('aiIframeStage');
+        const codeViewer = document.getElementById('aiCodeViewer');
+
+        document.querySelectorAll('[data-viewport]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('[data-viewport]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                if (!iframe) return;
+                const vp = btn.getAttribute('data-viewport');
+                iframe.className = 'preview-iframe' + (vp === 'desktop' ? '' : ` ${vp}`);
+            });
+        });
+
+        document.querySelectorAll('[data-studio-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('[data-studio-tab]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const tab = btn.getAttribute('data-studio-tab');
+                if (iframeStage) iframeStage.style.display = tab === 'preview' ? 'flex' : 'none';
+                if (codeViewer) codeViewer.classList.toggle('active', tab === 'code');
+            });
+        });
+
+        const copyBtn = document.getElementById('aiCopyCodeBtn');
+        if (copyBtn && codeViewer) {
+            copyBtn.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(codeViewer.textContent || '');
+                    const old = copyBtn.textContent;
+                    copyBtn.textContent = 'Copied HTML!';
+                    setTimeout(() => { copyBtn.textContent = old; }, 1800);
+                } catch (_) {}
+            });
+        }
+
+        const aiForm = document.getElementById('aiGenerateForm');
+        const aiSubmitBtn = document.getElementById('aiGenerateSubmit');
+        if (aiForm && aiSubmitBtn) {
+            aiForm.addEventListener('submit', () => {
+                aiSubmitBtn.disabled = true;
+                aiSubmitBtn.innerHTML = 'Generating Website with AI...';
+            });
+        }
+
+        // Quick refinement chips in AI Studio
+        document.querySelectorAll('[data-refine-text]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ref = document.getElementById('aiRefinement');
+                if (ref) {
+                    ref.value = btn.getAttribute('data-refine-text');
+                    ref.focus();
+                }
+            });
+        });
+    });
+})();
