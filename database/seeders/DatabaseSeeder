@@ -1,0 +1,159 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\AiGeneration;
+use App\Models\ClientWebsite;
+use App\Models\Content;
+use App\Models\User;
+use App\Services\AiWebsiteAgentService;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // Single Admin Only — credentials: krishna / Krishna
+        $admin = User::updateOrCreate(
+            ['email' => 'krishna@drishti.test'],
+            [
+                'name' => 'Krishna Ramanuj',
+                'username' => 'krishna',
+                'role' => 'admin',
+                'job_title' => 'Sole Administrator & Web Architect',
+                'avatar_gradient' => 'indigo-aurora',
+                'password' => Hash::make('Krishna'),
+            ]
+        );
+
+        $otherUsers = User::where('id', '!=', $admin->id)->get();
+        foreach ($otherUsers as $oldUser) {
+            Content::where('author_id', $oldUser->id)->update(['author_id' => $admin->id]);
+            Content::where('reviewed_by', $oldUser->id)->update(['reviewed_by' => $admin->id]);
+            $oldUser->delete();
+        }
+
+        // Seed 4 Client Websites with live AI-built HTML previews
+        $agent = app(AiWebsiteAgentService::class);
+
+        $clientsSeed = [
+            [
+                'client_name' => 'SkyLine Estates',
+                'website_name' => 'SkyLine Estates — Luxury Residences',
+                'slug' => 'skyline-estates',
+                'domain' => 'skylineestates.com',
+                'client_email' => 'hello@skylineestates.com',
+                'industry' => 'Architecture & Real Estate',
+                'status' => 'live',
+                'tech_stack' => 'AI Studio + Laravel CMS',
+                'brand_tone' => 'Editorial Luxury',
+                'notes' => 'Flagship showcase site featuring penthouse collection, brokerage advisory, and private tour CTA.',
+                'prompt' => 'Build an executive luxury real estate website for SkyLine Estates with hero, property metrics, signature residences showcase, advisory services, client testimonials, FAQ, and private consultation CTA.',
+                'style' => 'editorial',
+                'sections' => ['hero', 'stats', 'features', 'showcase', 'testimonials', 'faq', 'cta'],
+                'is_featured' => true,
+            ],
+            [
+                'client_name' => 'CloudPulse AI',
+                'website_name' => 'CloudPulse AI — Analytics SaaS',
+                'slug' => 'cloudpulse-ai',
+                'domain' => 'cloudpulse.io',
+                'client_email' => 'team@cloudpulse.io',
+                'industry' => 'SaaS & Technology',
+                'status' => 'review',
+                'tech_stack' => 'AI Studio HTML5',
+                'brand_tone' => 'Executive Modern',
+                'notes' => 'B2B analytics launch landing page with pricing table awaiting final client sign-off.',
+                'prompt' => 'Design a modern B2B SaaS landing page for CloudPulse AI analytics with hero, key KPIs, platform features, transparent pricing plans, enterprise testimonials, FAQ, and book-a-demo CTA.',
+                'style' => 'executive',
+                'sections' => ['hero', 'stats', 'features', 'pricing', 'testimonials', 'faq', 'cta'],
+                'is_featured' => true,
+            ],
+            [
+                'client_name' => 'Aurelia Clinic',
+                'website_name' => 'Aurelia Clinic — Modern Care',
+                'slug' => 'aurelia-clinic',
+                'domain' => 'aureliaclinic.org',
+                'client_email' => 'care@aureliaclinic.org',
+                'industry' => 'Healthcare & Wellness',
+                'status' => 'in_progress',
+                'tech_stack' => 'AI Studio Light Layout',
+                'brand_tone' => 'Calm & Trustworthy',
+                'notes' => 'Clean patient-first clinic site with care team spotlight and appointment FAQ.',
+                'prompt' => 'Build a trustworthy modern healthcare website for Aurelia Clinic with light mode calm hero section, clinical statistics, specialist services, patient stories, care team highlights, FAQ, and appointment booking CTA.',
+                'style' => 'minimal',
+                'sections' => ['hero', 'stats', 'features', 'team', 'testimonials', 'faq', 'cta'],
+                'is_featured' => false,
+            ],
+            [
+                'client_name' => 'Noir & Ember',
+                'website_name' => 'Noir & Ember — Seasonal Kitchen',
+                'slug' => 'noir-and-ember',
+                'domain' => 'noirandember.com',
+                'client_email' => 'reserve@noirandember.com',
+                'industry' => 'Restaurant & Cafe',
+                'status' => 'live',
+                'tech_stack' => 'AI Studio HTML5',
+                'brand_tone' => 'Refined Hospitality',
+                'notes' => 'Dining showcase with tasting menu highlights and reservation section.',
+                'prompt' => 'Create a refined restaurant website for Noir & Ember showcasing our chef tasting hero, culinary philosophy, signature menu highlights, guest reviews, reservation FAQ, and table booking section.',
+                'style' => 'editorial',
+                'sections' => ['hero', 'stats', 'features', 'showcase', 'testimonials', 'faq', 'cta'],
+                'is_featured' => false,
+            ],
+        ];
+
+        foreach ($clientsSeed as $data) {
+            $client = ClientWebsite::updateOrCreate(
+                ['slug' => $data['slug']],
+                [
+                    'client_name' => $data['client_name'],
+                    'website_name' => $data['website_name'],
+                    'domain' => $data['domain'],
+                    'client_email' => $data['client_email'],
+                    'industry' => $data['industry'],
+                    'status' => $data['status'],
+                    'tech_stack' => $data['tech_stack'],
+                    'brand_tone' => $data['brand_tone'],
+                    'notes' => $data['notes'],
+                    'is_featured' => $data['is_featured'],
+                    'launched_at' => $data['status'] === 'live' ? now()->subDays(rand(4, 20)) : null,
+                ]
+            );
+
+            if (! $client->has_ai_site) {
+                $generated = $agent->generate(
+                    $data['prompt'],
+                    $data['client_name'],
+                    $data['industry'],
+                    $data['style'],
+                    $data['sections']
+                );
+
+                $client->update([
+                    'generated_html' => $generated['generated_html'],
+                    'last_ai_prompt' => $generated['prompt'],
+                ]);
+
+                AiGeneration::create([
+                    'client_website_id' => $client->id,
+                    'brand_name' => $generated['brand_name'],
+                    'industry' => $generated['industry'],
+                    'layout_style' => $generated['layout_style'],
+                    'mode' => $generated['mode'],
+                    'prompt' => $generated['prompt'],
+                    'sections_json' => $generated['sections'],
+                    'agent_summary' => $generated['agent_summary'],
+                    'generated_html' => $generated['generated_html'],
+                ]);
+            }
+        }
+
+        // Link existing CMS contents to first client if unlinked
+        $primaryClient = ClientWebsite::first();
+        if ($primaryClient) {
+            Content::whereNull('client_website_id')->limit(3)->update(['client_website_id' => $primaryClient->id]);
+        }
+    }
+}
