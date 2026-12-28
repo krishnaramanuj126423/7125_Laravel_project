@@ -226,7 +226,7 @@ class AiWebsiteAgentService
     protected function tryClaude(string $apiKey, string $prompt, array $ctx): ?string
     {
         try {
-            $system = 'Return ONLY a complete standalone HTML5 document with embedded responsive CSS and vanilla JS (no markdown fences). Build a genuinely unique, agency-grade, visually polished website matching the user prompt. Include inline SVG icons, smooth scroll reveal animations, interactive FAQ accordion, and working contact form confirmation UI. Brand: ' . $ctx['brand'] . '. Industry: ' . $ctx['industry'] . '.';
+            $system = 'Return ONLY a complete standalone HTML5 document with embedded responsive CSS and vanilla JS (no markdown fences). Act as an Awwwards-winning Creative Director & Frontend Architect. Avoid generic, boring, or repetitive layouts. Create a genuinely unique, premium website tailored to the brand with: (1) a distinctive Google Font pairing (e.g. Syne/Space Grotesk/Playfair Display + Inter), (2) a bespoke, non-generic color palette with rich depth, subtle grain/mesh textures, and glowing accents, (3) an asymmetric or editorial hero with a live interactive preview/showcase element, (4) a modern Bento Grid for features/services, (5) interactive tabs or filterable showcase cards, (6) crisp inline SVG icons, smooth scroll-reveal animations, interactive FAQ accordion, and working contact form UI. Brand: ' . $ctx['brand'] . '. Industry: ' . $ctx['industry'] . '.';
             $response = $this->postWithSslFallback(
                 config('services.anthropic.endpoint', 'https://api.anthropic.com/v1/messages'),
                 [
@@ -269,7 +269,7 @@ class AiWebsiteAgentService
                 [
                     'model' => config('services.openai.model', 'gpt-4o-mini'),
                     'messages' => [
-                        ['role' => 'system', 'content' => 'Return ONLY a complete standalone HTML5 document with embedded responsive CSS and vanilla JS (no markdown fences). Agency-grade unique UI, inline SVG icons, smooth animations, interactive FAQ & contact form. Brand: ' . $ctx['brand']],
+                        ['role' => 'system', 'content' => 'Return ONLY a complete standalone HTML5 document with embedded responsive CSS and vanilla JS (no markdown fences). Act as an Awwwards-winning Creative Director. Avoid generic/boring layouts. Build a unique, premium website with: distinctive Google Font pairing, bespoke non-generic color palette with rich depth & subtle textures, asymmetric/editorial hero, modern Bento Grid, interactive showcase tabs/cards, crisp inline SVG icons, smooth scroll-reveal animations, interactive FAQ & working contact form. Brand: ' . $ctx['brand'] . '. Industry: ' . $ctx['industry']],
                         ['role' => 'user', 'content' => $prompt],
                     ],
                     'temperature' => 0.85,
